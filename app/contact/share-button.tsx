@@ -25,7 +25,7 @@ export function ShareButton({ title, text }: { title: string; text: string }) {
   return (
     <button
       onClick={share}
-      className="flex w-full items-center justify-center gap-2 rounded-2xl border border-ink/10 bg-white/70 py-3.5 text-sm font-semibold text-ink transition active:scale-[.98]"
+      className="flex w-full items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.06] py-3 text-sm font-semibold text-paper/90 backdrop-blur-md transition active:scale-95"
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
@@ -36,7 +36,7 @@ export function ShareButton({ title, text }: { title: string; text: string }) {
           exit={{ opacity: 0, y: -4 }}
         >
           {copied ? <Check className="size-4" /> : <Share2 className="size-4" />}
-          {copied ? "Link copied" : "Share this card"}
+          {copied ? "Link copied" : "Share"}
         </motion.span>
       </AnimatePresence>
     </button>
