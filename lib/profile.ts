@@ -8,13 +8,11 @@ export const profile = {
   lastName: "Amah",
   title: "Chief Executive Officer",
   company: "Waje",
-  companyTagline: "", // optional line under the company name,
   department: "Executive Office",
   idNumber: "WJ-0001",
-  validThru: "12/2028",
   location: "Lagos, Nigeria",
   photo: "/photo.jpg", // JPEG in /public (also embedded in the saved contact)
-  logo: "/logo.jpg",
+  logo: "/logo.png",
   phone: "+2348000000000", // international format, no spaces
   whatsapp: "2348000000000", // digits only, for wa.me links
   email: "ceo@wajesmart.com",

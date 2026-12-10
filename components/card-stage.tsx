@@ -41,10 +41,8 @@ export function CardStage() {
         firstName={profile.firstName}
         role={profile.title}
         company={profile.company}
-        companyTagline={profile.companyTagline}
         department={profile.department}
         idNumber={profile.idNumber}
-        validThru={profile.validThru}
         location={profile.location}
         photo={profile.photo}
         logo={profile.logo}

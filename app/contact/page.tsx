@@ -28,7 +28,7 @@ export default function ContactPage() {
       <div className="relative h-44 bg-[radial-gradient(120%_120%_at_20%_0%,oklch(0.52_0.13_152),oklch(0.28_0.07_158))]">
         <div className="absolute inset-0 bg-[repeating-linear-gradient(110deg,oklch(1_0_0/.06)_0_2px,transparent_2px_14px)]" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={profile.logo} alt={profile.company} className="absolute left-5 top-5 size-11 rounded-xl shadow-lg" />
+        <img src={profile.logo} alt={profile.company} className="absolute left-5 top-5 h-14 w-auto rounded-lg shadow-lg" />
       </div>
 
       <div className="relative mx-auto -mt-16 max-w-md px-5 pb-24">

@@ -24,6 +24,7 @@ export function ContactActions({ ownerFirstName, ownerFullName, whatsapp }: Prop
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
   const [draft, setDraft] = useState("");
+  const [hint, setHint] = useState("");
   const pendingPrompt = useRef(false);
   const offered = useRef(false);
 
@@ -54,6 +55,14 @@ export function ContactActions({ ownerFirstName, ownerFullName, whatsapp }: Prop
     a.click();
     a.remove();
     setSaved(true);
+    const ua = navigator.userAgent;
+    setHint(
+      /iPhone|iPad|iPod/.test(ua)
+        ? "Your phone shows his details, already filled in — tap “Create New Contact”."
+        : /Android/.test(ua)
+          ? "Tap “Open” on the download, then “Save” — his details are already filled in."
+          : "Open the downloaded file to add his details to your contacts.",
+    );
     pendingPrompt.current = true;
     // iOS shows the contact as an overlay sheet without hiding the page, so
     // no visibility change fires: fall back to a timer.
@@ -123,6 +132,18 @@ export function ContactActions({ ownerFirstName, ownerFullName, whatsapp }: Prop
           </motion.span>
         </AnimatePresence>
       </button>
+      <AnimatePresence>
+        {hint && (
+          <motion.p
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="mt-2 text-center text-[13px] text-soft"
+          >
+            {hint}
+          </motion.p>
+        )}
+      </AnimatePresence>
       <button
         onClick={() => {
           offered.current = true;

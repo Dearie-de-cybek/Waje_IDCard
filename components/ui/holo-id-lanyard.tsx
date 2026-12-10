@@ -173,11 +173,10 @@ const CSS = `
   opacity:calc(var(--holo) * var(--fx)); }
 
 .hid-hole{ width:34px; height:9px; background:var(--ink); border-radius:5px; margin:0 auto 10px; flex-shrink:0; opacity:.85; }
-.hid-header{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.hid-header{ display:flex; justify-content:center; align-items:center; margin-bottom:10px; }
 .hid-brand{ display:flex; align-items:center; gap:7px; }
-.hid-logo{ width:26px; height:26px; border-radius:7px; display:grid; place-items:center; overflow:hidden; color:var(--paper);
-  font-family:var(--f-display); font-weight:800; font-size:13px; background:var(--accent-2); }
-.hid-logo img{ width:100%; height:100%; object-fit:cover; display:block; }
+.hid-logo{ height:40px; width:auto; display:block; border-radius:6px; pointer-events:none; }
+.hid-wordmark{ font-family:var(--f-display); font-weight:800; font-size:14px; color:var(--ink); text-transform:uppercase; }
 .hid-brand b{ display:block; font-family:var(--f-display); font-weight:800; font-size:12px; color:var(--ink); line-height:1.1; letter-spacing:.01em; text-transform:uppercase; }
 .hid-brand small{ display:block; font-family:var(--f-mono); font-size:6.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--soft); }
 .hid-tag{ font-family:var(--f-mono); font-size:7.5px; letter-spacing:.14em; font-weight:600; color:var(--accent-2);
@@ -204,7 +203,7 @@ const CSS = `
 .hid-name{ margin:0; font-family:var(--f-display); font-weight:800; font-size:20px; letter-spacing:-.015em; color:var(--ink); line-height:1.05; }
 .hid-role{ margin:3px 0 9px; font-size:9.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--accent-2); }
 .hid-divider{ height:1px; background:var(--line); margin-bottom:8px; flex-shrink:0; }
-.hid-rows{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; font-family:var(--f-mono); }
+.hid-rows{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:16px; font-family:var(--f-mono); }
 .hid-rows span{ display:block; font-size:6.8px; letter-spacing:.1em; text-transform:uppercase; color:var(--soft); margin-bottom:2px; }
 .hid-rows b{ display:block; font-size:9px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .hid-footer{ margin-top:10px; padding-top:8px; border-top:1px solid var(--line); display:flex; justify-content:space-between; align-items:center;
@@ -240,10 +239,8 @@ export interface HoloIDLanyardProps {
   firstName?: string;
   role: string;
   company: string;
-  companyTagline?: string;
   department?: string;
   idNumber: string;
-  validThru: string;
   location?: string;
   photo: string;
   /** Square logo image; falls back to the company initial. */
@@ -271,10 +268,8 @@ export function HoloIDLanyard({
   firstName,
   role,
   company,
-  companyTagline,
   department,
   idNumber,
-  validThru,
   location,
   photo,
   logo,
@@ -615,17 +610,12 @@ export function HoloIDLanyard({
             <div className="hid-face hid-front" aria-hidden={flipped}>
               <div className="hid-hole" />
               <div className="hid-header">
-                <div className="hid-brand">
-                  <span className="hid-logo">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {logo ? <img src={logo} alt="" draggable={false} /> : company.charAt(0)}
-                  </span>
-                  <span>
-                    <b>{company}</b>
-                    {companyTagline && <small>{companyTagline}</small>}
-                  </span>
-                </div>
-                <span className="hid-tag">STAFF ID</span>
+                {logo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="hid-logo" src={logo} alt={company} draggable={false} />
+                ) : (
+                  <b className="hid-wordmark">{company}</b>
+                )}
               </div>
 
               <div className="hid-photo">
@@ -669,10 +659,6 @@ export function HoloIDLanyard({
                 <div>
                   <span>Dept.</span>
                   <b>{department ?? "—"}</b>
-                </div>
-                <div>
-                  <span>Valid thru</span>
-                  <b>{validThru}</b>
                 </div>
               </div>
               <div className="hid-footer">
