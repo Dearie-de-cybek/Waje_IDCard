@@ -65,7 +65,7 @@ export function BusinessCard(p: Props) {
     <div className="w-full [container-type:inline-size]" style={{ perspective: 1400 }} onPointerMove={track} onPointerLeave={reset}>
       <motion.figure
         aria-label={`Business card of ${p.name}, ${p.title}, ${p.company}`}
-        className="relative m-0 aspect-[91/55] w-full overflow-hidden rounded-[calc(2.8*var(--mm))] bg-ivory shadow-[0_40px_70px_-30px_oklch(0.12_0.04_160/0.75),0_10px_24px_-8px_oklch(0.12_0.04_160/0.35)] ring-1 ring-forest/10 will-change-transform"
+        className="relative m-0 aspect-[91/42] w-full overflow-hidden rounded-[calc(2.8*var(--mm))] bg-ivory shadow-[0_40px_70px_-30px_oklch(0.12_0.04_160/0.75),0_10px_24px_-8px_oklch(0.12_0.04_160/0.35)] ring-1 ring-forest/10 will-change-transform"
         style={
           {
             "--mm": "calc(100cqw / 91)",
@@ -85,13 +85,13 @@ export function BusinessCard(p: Props) {
           </div>
 
           {/* Details */}
-          <div className="relative flex min-w-0 flex-1 flex-col" style={{ padding: `${mm(5)} ${mm(5)} ${mm(4.5)} ${mm(5.5)}` }}>
+          <div className="relative flex min-w-0 flex-1 flex-col" style={{ padding: `${mm(4.5)} ${mm(5)} ${mm(4.2)} ${mm(5.5)}` }}>
             <div className="flex items-start justify-between" style={{ gap: mm(3) }}>
               <div className="min-w-0 pt-[0.2em]">
-                <p className="font-[family-name:var(--font-serif)] font-medium leading-[0.95] tracking-[-0.01em] text-forest-deep" style={{ fontSize: mm(6) }}>
+                <p className="font-[family-name:var(--font-display)] font-extrabold leading-none tracking-[-0.02em] text-forest-deep" style={{ fontSize: mm(5.2) }}>
                   {p.name}
                 </p>
-                <p className="font-semibold uppercase text-emerald" style={{ fontSize: mm(2), marginTop: mm(2), letterSpacing: "0.14em" }}>
+                <p className="font-semibold uppercase text-emerald" style={{ fontSize: mm(2), marginTop: mm(1.6), letterSpacing: "0.14em" }}>
                   {p.title}
                 </p>
               </div>
@@ -99,8 +99,8 @@ export function BusinessCard(p: Props) {
               <img src={p.logo} alt={p.company} className="shrink-0" style={{ height: mm(9.5) }} draggable={false} />
             </div>
 
-            <div className="mt-auto flex items-end justify-between" style={{ gap: mm(3) }}>
-              <ul className="grid min-w-0 font-medium text-ink/85" style={{ gap: mm(1.7), fontSize: mm(2.35) }}>
+            <div className="flex flex-1 items-end justify-between" style={{ gap: mm(3) }}>
+              <ul className="grid min-w-0 font-medium text-ink/85" style={{ gap: mm(1.3), fontSize: mm(2.5) }}>
                 {rows.map(({ Icon, text }) => (
                   <li key={text} className="flex items-center" style={{ gap: mm(1.6) }}>
                     <Icon className="text-emerald" style={icon} strokeWidth={2.2} aria-hidden />
@@ -108,7 +108,7 @@ export function BusinessCard(p: Props) {
                   </li>
                 ))}
               </ul>
-              <div className="shrink-0 bg-white" style={{ width: mm(13), padding: mm(0.9), borderRadius: mm(1) }}>
+              <div className="shrink-0 bg-white" style={{ width: mm(12), padding: mm(0.9), borderRadius: mm(1) }}>
                 <QRCodeSVG value={qr} level="M" marginSize={0} className="block h-auto w-full" fgColor="#123d29" />
               </div>
             </div>

@@ -7,7 +7,7 @@ export const profile = {
   firstName: "Ifeanyi",
   lastName: "Amah",
   title: "Chief Executive Officer",
-  company: "Waje",
+  company: "Wajesmart",
   department: "Executive Office",
   idNumber: "WJ-0001",
   location: "Lagos, Nigeria",

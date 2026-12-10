@@ -69,8 +69,10 @@ export function SaveCardButton({ fileName, className = "", label = "Download car
         blob = await loadCard();
       }
       const file = new File([blob], fileName, { type: "image/png" });
-      const phone = window.matchMedia("(pointer: coarse)").matches;
-      if (phone && navigator.canShare?.({ files: [file] })) {
+      // Only iPhone needs the share sheet ("Save Image" puts it in Photos);
+      // Android and computers get a straight download.
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+      if (ios && navigator.canShare?.({ files: [file] })) {
         try {
           await navigator.share({ files: [file] });
           setState("saved");
@@ -315,7 +317,7 @@ export function ContactActions({ ownerFirstName, ownerFullName, title, company, 
       {/* Exchange */}
       <Sheet open={exchangeOpen} onClose={() => setExchangeOpen(false)} labelId="xchg-title">
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald">Exchange</p>
-        <h2 id="xchg-title" className="mt-1 pr-10 font-[family-name:var(--font-serif)] text-[26px] font-medium leading-tight text-forest-deep">
+        <h2 id="xchg-title" className="mt-1 pr-10 font-[family-name:var(--font-display)] text-[24px] font-extrabold leading-tight tracking-[-0.01em] text-forest-deep">
           Send {ownerFirstName} your contact
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-soft">
@@ -341,7 +343,7 @@ export function ContactActions({ ownerFirstName, ownerFullName, title, company, 
       {/* Share Digital ID */}
       <Sheet open={shareOpen} onClose={() => setShareOpen(false)} labelId="share-title">
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald">Share</p>
-        <h2 id="share-title" className="mt-1 pr-10 font-[family-name:var(--font-serif)] text-[26px] font-medium leading-tight text-forest-deep">
+        <h2 id="share-title" className="mt-1 pr-10 font-[family-name:var(--font-display)] text-[24px] font-extrabold leading-tight tracking-[-0.01em] text-forest-deep">
           {ownerFirstName}&rsquo;s Digital ID
         </h2>
         <p className="mt-1.5 text-sm text-soft">Scan to open the profile. No app needed.</p>

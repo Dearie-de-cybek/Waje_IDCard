@@ -5,20 +5,20 @@ import QRCode from "qrcode";
 import { profile, fullName } from "@/lib/profile";
 
 /**
- * The business card as a PNG (2002 × 1210, i.e. 91 × 55 mm at 22 px/mm) so
+ * The business card as a PNG (2002 × 924, i.e. 91 × 42 mm at 22 px/mm) so
  * visitors can keep it in their photos. Mirrors components/business-card.tsx.
  */
 
 const MM = 22;
 const W = 91 * MM;
-const H = 55 * MM;
+const H = 42 * MM;
 const m = (n: number) => n * MM;
 
 const font = (pkg: string, file: string) => readFile(join(process.cwd(), "node_modules/@fontsource", pkg, "files", file));
 const fontsP = Promise.all([
   font("inter", "inter-latin-500-normal.woff"),
   font("inter", "inter-latin-700-normal.woff"),
-  font("fraunces", "fraunces-latin-500-normal.woff"),
+  font("archivo", "archivo-latin-800-normal.woff"),
 ]);
 
 async function asDataUrl(src: string, origin: string): Promise<string> {
@@ -62,7 +62,7 @@ const IVORY = "#f9f5ec";
 
 export async function GET(req: Request) {
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
-  const [[inter500, inter700, fraunces500], photo, logo, qr] = await Promise.all([
+  const [[inter500, inter700, archivo800], photo, logo, qr] = await Promise.all([
     fontsP,
     asDataUrl(profile.photo, origin),
     asDataUrl(profile.logo, origin),
@@ -72,7 +72,7 @@ export async function GET(req: Request) {
   const host = profile.website.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
   const line = (icon: string, text: string) => (
-    <div style={{ display: "flex", alignItems: "center", gap: m(1.6), color: INK, fontSize: m(2.35), fontWeight: 500 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: m(1.6), color: INK, fontSize: m(2.5), fontWeight: 500 }}>
       <svg width={m(2.4)} height={m(2.4)} viewBox="0 0 24 24" fill="none" stroke={EMERALD} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
         {ICON[icon]}
       </svg>
@@ -89,11 +89,11 @@ export async function GET(req: Request) {
           <img src={photo} alt="" width={m(32)} height={H} style={{ width: m(32), height: H, objectFit: "cover", objectPosition: "50% 18%" }} />
         </div>
         {/* Details */}
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: `${m(5)}px ${m(5)}px ${m(4.5)}px ${m(5.5)}px` }}>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: `${m(4.5)}px ${m(5)}px ${m(4.2)}px ${m(5.5)}px` }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-            <div style={{ display: "flex", flexDirection: "column", paddingTop: m(0.8) }}>
-              <div style={{ fontFamily: "Fraunces", fontWeight: 500, fontSize: m(6), color: FOREST_DEEP, letterSpacing: -1, lineHeight: 0.95 }}>{fullName}</div>
-              <div style={{ marginTop: m(2), fontSize: m(2), fontWeight: 700, color: EMERALD, letterSpacing: m(0.28), textTransform: "uppercase" }}>
+            <div style={{ display: "flex", flexDirection: "column", paddingTop: m(0.4) }}>
+              <div style={{ fontFamily: "Archivo", fontWeight: 800, fontSize: m(5.2), color: FOREST_DEEP, letterSpacing: -2, lineHeight: 1 }}>{fullName}</div>
+              <div style={{ marginTop: m(1.6), fontSize: m(2), fontWeight: 700, color: EMERALD, letterSpacing: m(0.28), textTransform: "uppercase" }}>
                 {profile.title}
               </div>
             </div>
@@ -101,14 +101,14 @@ export async function GET(req: Request) {
             <img src={logo} alt="" height={m(9.5)} style={{ height: m(9.5) }} />
           </div>
           <div style={{ flex: 1, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: m(1.7) }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: m(1.4) }}>
               {line("phone", profile.phone)}
               {line("mail", profile.email)}
               {line("globe", host)}
             </div>
             <div style={{ display: "flex", background: "#ffffff", padding: m(0.9), borderRadius: m(1) }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={qrUrl} alt="" width={m(11.2)} height={m(11.2)} />
+              <img src={qrUrl} alt="" width={m(10.2)} height={m(10.2)} />
             </div>
           </div>
         </div>
@@ -121,7 +121,7 @@ export async function GET(req: Request) {
       fonts: [
         { name: "Inter", data: inter500, weight: 500, style: "normal" },
         { name: "Inter", data: inter700, weight: 700, style: "normal" },
-        { name: "Fraunces", data: fraunces500, weight: 500, style: "normal" },
+        { name: "Archivo", data: archivo800, weight: 800, style: "normal" },
       ],
       headers: {
         "Content-Disposition": `inline; filename="${fullName.replace(/\s+/g, "-")}-${profile.company}-card.png"`,
