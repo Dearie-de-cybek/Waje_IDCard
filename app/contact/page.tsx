@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Globe, Mail, MapPin, MessageCircle, Phone, UserPlus } from "lucide-react";
+import { Globe, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { SocialIcon } from "@/components/ui/holo-id-lanyard";
 import { profile, fullName } from "@/lib/profile";
 import { ShareButton } from "./share-button";
+import { ContactActions } from "./contact-actions";
 
 export const metadata: Metadata = {
   title: `${fullName} · Contact`,
@@ -46,13 +47,8 @@ export default function ContactPage() {
         </p>
         {profile.bio && <p className="mt-4 text-[15px] leading-relaxed text-ink/80">{profile.bio}</p>}
 
-        {/* Primary action: opens the phone's native "Add contact" sheet */}
-        <a
-          href="/api/vcard"
-          className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-accent-deep py-4 text-base font-semibold text-paper shadow-lg shadow-accent/30 transition active:scale-[.98]"
-        >
-          <UserPlus className="size-5" /> Save contact
-        </a>
+        {/* Save (stays on this page) + Exchange (share-back form) */}
+        <ContactActions ownerFirstName={profile.firstName} ownerFullName={fullName} whatsapp={profile.whatsapp} />
 
         <div className="mt-3 grid grid-cols-4 gap-2">
           {actions.map(({ label, href, icon: Icon }) => (

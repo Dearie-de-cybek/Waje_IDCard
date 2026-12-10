@@ -9,6 +9,7 @@ const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500", "600"],
 const script = Caveat({ subsets: ["latin"], weight: ["700"], variable: "--font-script" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: `${fullName} · ${profile.company}`,
   description: `${profile.title} at ${profile.company}. Save my contact in one tap.`,
 };
