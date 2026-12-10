@@ -11,10 +11,10 @@ export const profile = {
   department: "Executive Office",
   idNumber: "WJ-0001",
   location: "Lagos, Nigeria",
-  photo: "/photo.jpg", // JPEG in /public (also embedded in the saved contact)
+  photo: "/photo.jpg",
   logo: "/logo.png",
-  phone: "+2348000000000", // international format, no spaces
-  whatsapp: "2348000000000", // digits only, for wa.me links
+  phone: "+2348000000000", 
+  whatsapp: "2348000000000", 
   email: "ceo@wajesmart.com",
   website: "https://wajesmart.com",
   bio: "Building smart, reliable technology for African businesses.",

@@ -1,10 +1,5 @@
 "use client";
 
-/**
- * Landscape identity card for the profile page. Same layout as the PNG made by
- * /api/card-image, so what visitors download matches what they see.
- * Tilts gently toward the pointer; a soft glare follows it.
- */
 
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { QRCodeSVG } from "qrcode.react";

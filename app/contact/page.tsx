@@ -7,7 +7,7 @@ import { ContactActions, OpenShareButton, SaveCardButton } from "./contact-actio
 
 export const metadata: Metadata = {
   title: `${fullName} · ${profile.company}`,
-  description: `Save ${fullName}'s contact — ${profile.title}, ${profile.company}.`,
+  description: `Save ${fullName}'s contact. ${profile.title}, ${profile.company}.`,
   openGraph: { title: fullName, description: `${profile.title} · ${profile.company}`, images: ["/api/card-image"] },
 };
 
@@ -165,6 +165,9 @@ export default function ContactPage() {
         ownerFullName={fullName}
         title={profile.title}
         company={profile.company}
+        phone={profile.phone}
+        email={profile.email}
+        website={profile.website}
         whatsapp={profile.whatsapp}
         siteUrl={site}
       />

@@ -14,7 +14,17 @@ import { QRCodeSVG } from "qrcode.react";
 import { Check, Copy, Download, Loader2, MessageCircle, Radio, Share2, UserPlus, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-type Props = { ownerFirstName: string; ownerFullName: string; title: string; company: string; whatsapp: string; siteUrl: string };
+type Props = {
+  ownerFirstName: string;
+  ownerFullName: string;
+  title: string;
+  company: string;
+  phone: string;
+  email: string;
+  website: string;
+  whatsapp: string;
+  siteUrl: string;
+};
 
 const OPEN_SHARE = "waje:open-share";
 const ring = "outline-none focus-visible:ring-2 focus-visible:ring-emerald focus-visible:ring-offset-2";
@@ -151,7 +161,7 @@ function Sheet({ open, onClose, labelId, children }: { open: boolean; onClose: (
 
 /* ---------- main ---------- */
 
-export function ContactActions({ ownerFirstName, ownerFullName, title, company, whatsapp, siteUrl }: Props) {
+export function ContactActions({ ownerFirstName, ownerFullName, title, company, phone, email, website, whatsapp, siteUrl }: Props) {
   const [saved, setSaved] = useState(false);
   const [exchangeOpen, setExchangeOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -166,7 +176,7 @@ export function ContactActions({ ownerFirstName, ownerFullName, title, company, 
 
   const message = `Hi ${ownerFirstName}, here is my contact. My name is `;
   const waExchange = `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`;
-  const shareText = `${ownerFullName} — ${title}, ${company}`;
+  const shareText = `${ownerFullName}, ${title}, ${company}`;
   const waShare = `https://wa.me/?text=${encodeURIComponent(`${shareText}\n${url}`)}`;
 
   const offer = () => {
@@ -194,20 +204,38 @@ export function ContactActions({ ownerFirstName, ownerFullName, title, company, 
   }, [siteUrl]);
 
   const saveContact = () => {
-    const a = document.createElement("a");
-    a.href = "/api/vcard";
-    a.rel = "noopener";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setSaved(true);
     const ua = navigator.userAgent;
+    const vcard = `${window.location.origin}/api/vcard`;
+    if (/Android/.test(ua)) {
+      // Android Chrome only downloads .vcf files, so open the phone's own
+      // "Create contact" screen with the details filled in instead. If no
+      // contacts app answers, Chrome falls back to the vCard download.
+      const x = (k: string, v: string) => `S.${k}=${encodeURIComponent(v)};`;
+      window.location.href =
+        "intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.dir/contact;" +
+        x("name", ownerFullName) +
+        x("phone", phone) +
+        x("email", email) +
+        x("company", company) +
+        x("job_title", title) +
+        x("notes", website) +
+        x("browser_fallback_url", vcard) +
+        "end";
+    } else {
+      const a = document.createElement("a");
+      a.href = "/api/vcard";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    setSaved(true);
     setHint(
       /iPhone|iPad|iPod/.test(ua)
-        ? "Tap “Create New Contact” — his details are already filled in."
+        ? "Tap “Create New Contact”. His details are already filled in."
         : /Android/.test(ua)
-          ? "Tap “Open”, then “Save” — his details are already filled in."
-          : "Contact file downloaded — open it to add him to your contacts.",
+          ? "Tap “Save”. His details are already filled in."
+          : "Open the downloaded file to add him to your contacts.",
     );
     setTimeout(() => setHint(""), 7000);
     pending.current = true;
@@ -265,13 +293,6 @@ export function ContactActions({ ownerFirstName, ownerFullName, title, company, 
           </AnimatePresence>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setShareOpen(true)}
-              aria-label="Share Digital ID"
-              className={`grid size-[52px] shrink-0 place-items-center rounded-full border border-forest/15 bg-ivory text-forest-deep transition hover:border-forest/35 active:scale-95 ${ring}`}
-            >
-              <Share2 className="size-5" />
-            </button>
-            <button
               onClick={() => {
                 offered.current = true;
                 setExchangeOpen(true);
@@ -282,10 +303,10 @@ export function ContactActions({ ownerFirstName, ownerFullName, title, company, 
             </button>
             <button
               onClick={saveContact}
-              className={`flex h-[52px] flex-[1.4] items-center justify-center gap-2 rounded-full bg-forest text-[15px] font-semibold text-ivory shadow-[0_10px_24px_-10px_oklch(0.21_0.045_160/0.8)] transition hover:bg-forest-deep active:scale-[.97] ${ring}`}
+              className={`flex h-[52px] flex-1 items-center justify-center gap-2 rounded-full bg-forest text-[15px] font-semibold text-ivory shadow-[0_10px_24px_-10px_oklch(0.21_0.045_160/0.8)] transition hover:bg-forest-deep active:scale-[.97] ${ring}`}
             >
               {saved ? <Check className="size-[18px]" /> : <UserPlus className="size-[18px]" />}
-              {saved ? "Saved — again?" : "Save to Contacts"}
+              Save
             </button>
           </div>
         </div>
@@ -298,7 +319,7 @@ export function ContactActions({ ownerFirstName, ownerFullName, title, company, 
           Send {ownerFirstName} your contact
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-soft">
-          {saved ? `${ownerFirstName} is in your contacts. ` : ""}Your number arrives with the WhatsApp message — just add your name.
+          {saved ? `${ownerFirstName} is in your contacts. ` : ""}Your number arrives with the WhatsApp message. Just add your name.
         </p>
         <div className="mt-5 rounded-2xl rounded-bl-md bg-[oklch(0.93_0.045_150)] px-4 py-3 text-[15px] text-ink">
           {message}
@@ -323,7 +344,7 @@ export function ContactActions({ ownerFirstName, ownerFullName, title, company, 
         <h2 id="share-title" className="mt-1 pr-10 font-[family-name:var(--font-serif)] text-[26px] font-medium leading-tight text-forest-deep">
           {ownerFirstName}&rsquo;s Digital ID
         </h2>
-        <p className="mt-1.5 text-sm text-soft">Scan to open the profile — no app needed.</p>
+        <p className="mt-1.5 text-sm text-soft">Scan to open the profile. No app needed.</p>
 
         <div className="mx-auto mt-5 w-fit rounded-3xl border border-forest/10 bg-white p-5 shadow-[0_18px_40px_-24px_oklch(0.21_0.045_160/0.6)]">
           <QRCodeSVG value={url} size={208} level="M" marginSize={0} fgColor="#123d29" title={`QR code linking to ${url}`} />
@@ -364,7 +385,7 @@ export function ContactActions({ ownerFirstName, ownerFullName, title, company, 
                 disabled={nfc === "writing"}
                 className={`mt-2.5 flex items-center gap-1.5 rounded-full border border-forest/20 px-3 py-1.5 text-[13px] font-semibold text-forest-deep ${ring}`}
               >
-                {nfc === "writing" ? "Hold a tag to your phone…" : nfc === "done" ? "Written ✓" : nfc === "error" ? "Couldn’t write — try again" : "Write to NFC tag"}
+                {nfc === "writing" ? "Hold a tag to your phone…" : nfc === "done" ? "Written ✓" : nfc === "error" ? "Couldn’t write, try again" : "Write to NFC tag"}
               </button>
             )}
           </div>
