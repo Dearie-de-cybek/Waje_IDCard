@@ -18,10 +18,10 @@ const font = (pkg: string, file: string) => readFile(join(process.cwd(), "node_m
 const fontsP = Promise.all([
   font("inter", "inter-latin-500-normal.woff"),
   font("inter", "inter-latin-700-normal.woff"),
-  font("archivo", "archivo-latin-800-normal.woff"),
+  font("fraunces", "fraunces-latin-500-normal.woff"),
 ]);
 
-async function asDataUrl(src: string, origin: string) {
+async function asDataUrl(src: string, origin: string): Promise<string> {
   if (src.startsWith("http")) {
     const r = await fetch(src);
     const type = r.headers.get("content-type") ?? "image/jpeg";
@@ -51,35 +51,29 @@ const ICON: Record<string, React.ReactNode> = {
       <path d="M2 12h20" />
     </>
   ),
-  pin: (
-    <>
-      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-      <circle cx="12" cy="10" r="3" />
-    </>
-  ),
 };
 
-const INK = "#1b2236";
-const SOFT = "#6b7385";
-const GREEN = "#0f6b3c";
-const ACCENT = "#1f8a4c";
-const PAPER = "#fbf9f4";
+// Hex equivalents of the OKLCH theme (Satori has no OKLCH support).
+const INK = "#262b38";
+const FOREST = "#123d29";
+const FOREST_DEEP = "#0b2a1c";
+const EMERALD = "#2a8a57";
+const IVORY = "#f9f5ec";
 
 export async function GET(req: Request) {
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
-  const contactUrl = `${origin}/contact`;
-  const [[inter500, inter700, archivo800], photo, logo, qr] = await Promise.all([
+  const [[inter500, inter700, fraunces500], photo, logo, qr] = await Promise.all([
     fontsP,
     asDataUrl(profile.photo, origin),
     asDataUrl(profile.logo, origin),
-    QRCode.toString(contactUrl, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#0f2a1c", light: "#ffffff" } }),
+    QRCode.toString(`${origin}/contact`, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: FOREST, light: "#ffffff" } }),
   ]);
   const qrUrl = `data:image/svg+xml;base64,${Buffer.from(qr).toString("base64")}`;
   const host = profile.website.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
-  const line = (icon: string, text: string, color = INK) => (
-    <div style={{ display: "flex", alignItems: "center", gap: m(1.5), color, fontSize: m(2.5), fontWeight: 500 }}>
-      <svg width={m(2.6)} height={m(2.6)} viewBox="0 0 24 24" fill="none" stroke={ACCENT} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+  const line = (icon: string, text: string) => (
+    <div style={{ display: "flex", alignItems: "center", gap: m(1.6), color: INK, fontSize: m(2.35), fontWeight: 500 }}>
+      <svg width={m(2.4)} height={m(2.4)} viewBox="0 0 24 24" fill="none" stroke={EMERALD} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
         {ICON[icon]}
       </svg>
       <span>{text}</span>
@@ -88,63 +82,37 @@ export async function GET(req: Request) {
 
   return new ImageResponse(
     (
-      <div style={{ width: W, height: H, display: "flex", background: PAPER, fontFamily: "Inter" }}>
-        {/* Photo panel */}
-        <div style={{ width: m(33), height: H, display: "flex", position: "relative", overflow: "hidden" }}>
+      <div style={{ width: W, height: H, display: "flex", background: IVORY, fontFamily: "Inter", position: "relative" }}>
+        {/* Portrait */}
+        <div style={{ width: m(32), height: H, display: "flex", overflow: "hidden", background: FOREST }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photo} alt="" width={m(33)} height={H} style={{ width: m(33), height: H, objectFit: "cover", objectPosition: "50% 10%" }} />
-          <div
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: H / 3,
-              display: "flex",
-              backgroundImage: "linear-gradient(to top, rgba(20,80,45,0.7), rgba(20,80,45,0))",
-            }}
-          />
+          <img src={photo} alt="" width={m(32)} height={H} style={{ width: m(32), height: H, objectFit: "cover", objectPosition: "50% 18%" }} />
         </div>
         {/* Details */}
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: `${m(4.5)}px ${m(5)}px ${m(4)}px`, position: "relative" }}>
-          <div
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              top: 0,
-              height: m(1.2),
-              display: "flex",
-              backgroundImage: `linear-gradient(90deg, ${GREEN}, #3fae6a, ${GREEN})`,
-            }}
-          />
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: `${m(5)}px ${m(5)}px ${m(4.5)}px ${m(5.5)}px` }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ fontFamily: "Archivo", fontWeight: 800, fontSize: m(5.6), color: INK, letterSpacing: -1, lineHeight: 1 }}>{fullName}</div>
-              <div style={{ marginTop: m(1.4), fontSize: m(2.3), fontWeight: 700, color: GREEN, letterSpacing: 3, textTransform: "uppercase" }}>
+            <div style={{ display: "flex", flexDirection: "column", paddingTop: m(0.8) }}>
+              <div style={{ fontFamily: "Fraunces", fontWeight: 500, fontSize: m(6), color: FOREST_DEEP, letterSpacing: -1, lineHeight: 0.95 }}>{fullName}</div>
+              <div style={{ marginTop: m(2), fontSize: m(2), fontWeight: 700, color: EMERALD, letterSpacing: m(0.28), textTransform: "uppercase" }}>
                 {profile.title}
               </div>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logo} alt="" height={m(10)} style={{ height: m(10), borderRadius: m(1.2) }} />
+            <img src={logo} alt="" height={m(9.5)} style={{ height: m(9.5) }} />
           </div>
-          <div style={{ height: 2, background: "rgba(27,34,54,0.1)", margin: `${m(3)}px 0`, display: "flex" }} />
           <div style={{ flex: 1, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: m(1.6) }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: m(1.7) }}>
               {line("phone", profile.phone)}
               {line("mail", profile.email)}
               {line("globe", host)}
-              {line("pin", profile.location, SOFT)}
             </div>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: m(0.8) }}>
-              <div style={{ display: "flex", background: "#ffffff", padding: m(1), borderRadius: m(1.2) }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={qrUrl} alt="" width={m(12)} height={m(12)} />
-              </div>
-              <div style={{ fontSize: m(1.5), color: SOFT, letterSpacing: 2, textTransform: "uppercase" }}>Scan to connect</div>
+            <div style={{ display: "flex", background: "#ffffff", padding: m(0.9), borderRadius: m(1) }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={qrUrl} alt="" width={m(11.2)} height={m(11.2)} />
             </div>
           </div>
         </div>
+        <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: m(1.1), background: FOREST, display: "flex" }} />
       </div>
     ),
     {
@@ -153,7 +121,7 @@ export async function GET(req: Request) {
       fonts: [
         { name: "Inter", data: inter500, weight: 500, style: "normal" },
         { name: "Inter", data: inter700, weight: 700, style: "normal" },
-        { name: "Archivo", data: archivo800, weight: 800, style: "normal" },
+        { name: "Fraunces", data: fraunces500, weight: 500, style: "normal" },
       ],
       headers: {
         "Content-Disposition": `inline; filename="${fullName.replace(/\s+/g, "-")}-${profile.company}-card.png"`,

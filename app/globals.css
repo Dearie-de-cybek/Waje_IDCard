@@ -4,11 +4,16 @@
   --font-sans: var(--font-sans);
   --font-display: var(--font-display);
   --font-mono: var(--font-mono);
+  --font-serif: var(--font-serif);
   --color-ink: oklch(0.2 0.03 260);
   --color-soft: oklch(0.52 0.03 260);
   --color-paper: oklch(0.985 0.006 85);
   --color-accent: oklch(0.52 0.13 152);
   --color-accent-deep: oklch(0.42 0.11 154);
+  --color-forest: oklch(0.29 0.06 158);
+  --color-forest-deep: oklch(0.21 0.045 160);
+  --color-emerald: oklch(0.6 0.13 155);
+  --color-ivory: oklch(0.975 0.013 85);
   --color-night: oklch(0.17 0.03 262);
 }
 

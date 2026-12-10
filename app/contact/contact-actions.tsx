@@ -1,94 +1,199 @@
 "use client";
 
 /**
- * Bottom action bar (Exchange · Save) and the exchange sheet.
- *  - Save opens the phone's own pre-filled "new contact" screen via the vCard,
- *    without leaving this page; when the visitor comes back we offer Exchange.
- *  - Exchange = a WhatsApp message to Ifeanyi, pre-filled; their number travels
- *    with the message, so no form is needed.
- *  - "Save card" stores the business card as an image in their photos.
+ * Everything interactive on the profile page:
+ *  - sticky action bar: Share · Exchange · Save to Contacts (primary)
+ *  - Save to Contacts opens the phone's pre-filled "new contact" screen (vCard)
+ *  - Exchange = WhatsApp message to the owner, pre-filled (no form)
+ *  - Share Digital ID sheet: big QR, copy link, native share, WhatsApp, card image, NFC
+ *  - Save card image: shares the PNG to Photos on phones, downloads elsewhere
  */
 
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeftRight, Check, Download, Loader2, MessageCircle, UserPlus, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import { Check, Copy, Download, Loader2, MessageCircle, Radio, Share2, UserPlus, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
-type Props = { ownerFirstName: string; ownerFullName: string; company: string; whatsapp: string };
+type Props = { ownerFirstName: string; ownerFullName: string; title: string; company: string; whatsapp: string; siteUrl: string };
 
-/** Fetch the PNG and hand it to the share sheet ("Save Image") or download it. */
-export function useSaveCardImage(fileName: string) {
-  const [state, setState] = useState<"idle" | "busy" | "done">("idle");
-  const save = async () => {
-    setState("busy");
-    try {
-      const blob = await (await fetch("/api/card-image")).blob();
-      const file = new File([blob], fileName, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: fileName });
-        } catch {
-          setState("idle");
-          return;
-        }
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-      }
-      setState("done");
-      setTimeout(() => setState("idle"), 2200);
-    } catch {
-      setState("idle");
-    }
-  };
-  return { save, state };
+const OPEN_SHARE = "waje:open-share";
+const ring = "outline-none focus-visible:ring-2 focus-visible:ring-emerald focus-visible:ring-offset-2";
+
+/* ---------- card image ---------- */
+
+let cardBlob: Blob | null = null;
+let cardP: Promise<Blob> | null = null;
+const loadCard = () =>
+  (cardP ??= fetch("/api/card-image")
+    .then((r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.blob();
+    })
+    .then((b) => (cardBlob = b))
+    .catch((e) => {
+      cardP = null;
+      throw e;
+    }));
+
+function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
-export function SaveCardButton({ fileName, className = "" }: { fileName: string; className?: string }) {
-  const { save, state } = useSaveCardImage(fileName);
+export function SaveCardButton({ fileName, className = "", label = "Download card image" }: { fileName: string; className?: string; label?: string }) {
+  const [state, setState] = useState<"idle" | "busy" | "saved" | "downloaded" | "error">("idle");
+  useEffect(() => void loadCard().catch(() => {}), []);
+
+  const save = async () => {
+    try {
+      // Use the preloaded image so the share sheet still counts as a direct tap.
+      let blob = cardBlob;
+      if (!blob) {
+        setState("busy");
+        blob = await loadCard();
+      }
+      const file = new File([blob], fileName, { type: "image/png" });
+      const phone = window.matchMedia("(pointer: coarse)").matches;
+      if (phone && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file] });
+          setState("saved");
+          setTimeout(() => setState("idle"), 2400);
+          return;
+        } catch (e) {
+          if ((e as Error).name === "AbortError") return setState("idle");
+          // blocked or unsupported → fall back to a normal download
+        }
+      }
+      download(blob, fileName);
+      setState("downloaded");
+    } catch {
+      setState("error");
+    }
+    setTimeout(() => setState("idle"), 2400);
+  };
+
+  const text = { idle: label, busy: "Preparing…", saved: "Card saved", downloaded: "Card downloaded", error: "Try again" }[state];
   return (
-    <button onClick={save} disabled={state === "busy"} className={className}>
-      {state === "busy" ? <Loader2 className="size-4 animate-spin" /> : state === "done" ? <Check className="size-4" /> : <Download className="size-4" />}
-      {state === "done" ? "Card saved" : "Save card to photos"}
+    <button onClick={save} disabled={state === "busy"} className={`${className} ${ring}`} aria-live="polite">
+      {state === "busy" ? <Loader2 className="size-[18px] animate-spin" /> : state === "saved" || state === "downloaded" ? <Check className="size-[18px]" /> : <Download className="size-[18px]" />}
+      {text}
     </button>
   );
 }
 
-export function ContactActions({ ownerFirstName, ownerFullName, company, whatsapp }: Props) {
+export function OpenShareButton({ className = "", children }: { className?: string; children: ReactNode }) {
+  return (
+    <button onClick={() => window.dispatchEvent(new Event(OPEN_SHARE))} className={`${className} ${ring}`}>
+      {children}
+    </button>
+  );
+}
+
+/* ---------- sheet ---------- */
+
+function Sheet({ open, onClose, labelId, children }: { open: boolean; onClose: () => void; labelId: string; children: ReactNode }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onCloseRef.current();
+    document.addEventListener("keydown", esc);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", esc);
+      document.body.style.overflow = "";
+      prev?.focus?.();
+    };
+  }, [open]);
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[oklch(0.14_0.035_160/0.55)] sm:items-center sm:p-6"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={onClose}
+        >
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={labelId}
+            className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-ivory px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 text-ink shadow-2xl sm:rounded-[28px] sm:pt-6"
+            initial={{ y: "100%" }}
+            animate={{ y: "0%" }}
+            exit={{ y: "100%" }}
+            transition={{ type: "spring", stiffness: 340, damping: 34 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-4 h-1 w-9 rounded-full bg-ink/15 sm:hidden" />
+            <button ref={closeRef} onClick={onClose} aria-label="Close" className={`absolute right-4 top-4 rounded-full p-2 text-soft transition hover:bg-ink/5 hover:text-ink ${ring}`}>
+              <X className="size-5" />
+            </button>
+            {children}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/* ---------- main ---------- */
+
+export function ContactActions({ ownerFirstName, ownerFullName, title, company, whatsapp, siteUrl }: Props) {
   const [saved, setSaved] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [exchangeOpen, setExchangeOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [hint, setHint] = useState("");
+  const [url, setUrl] = useState(`${siteUrl}/contact`);
+  const [copied, setCopied] = useState(false);
+  const [canShare, setCanShare] = useState(false);
+  const [nfc, setNfc] = useState<"none" | "ready" | "writing" | "done" | "error">("none");
   const pending = useRef(false);
   const offered = useRef(false);
   const fileName = `${ownerFullName.replace(/\s+/g, "-")}-${company}-card.png`;
 
   const message = `Hi ${ownerFirstName}, here is my contact. My name is `;
-  const waHref = `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`;
+  const waExchange = `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`;
+  const shareText = `${ownerFullName} — ${title}, ${company}`;
+  const waShare = `https://wa.me/?text=${encodeURIComponent(`${shareText}\n${url}`)}`;
 
   const offer = () => {
     if (pending.current && !offered.current) {
       pending.current = false;
       offered.current = true;
-      setTimeout(() => setOpen(true), 400);
+      setTimeout(() => setExchangeOpen(true), 400);
     }
   };
 
   useEffect(() => {
+    if (!siteUrl) setUrl(`${window.location.origin}/contact`);
+    setCanShare(typeof navigator.share === "function");
+    if ("NDEFReader" in window) setNfc("ready");
     const back = () => document.visibilityState === "visible" && offer();
+    const openShare = () => setShareOpen(true);
     document.addEventListener("visibilitychange", back);
     window.addEventListener("focus", back);
+    window.addEventListener(OPEN_SHARE, openShare);
     return () => {
       document.removeEventListener("visibilitychange", back);
       window.removeEventListener("focus", back);
+      window.removeEventListener(OPEN_SHARE, openShare);
     };
-  }, []);
+  }, [siteUrl]);
 
-  const save = () => {
+  const saveContact = () => {
     const a = document.createElement("a");
     a.href = "/api/vcard";
     a.rel = "noopener";
@@ -102,112 +207,169 @@ export function ContactActions({ ownerFirstName, ownerFullName, company, whatsap
         ? "Tap “Create New Contact” — his details are already filled in."
         : /Android/.test(ua)
           ? "Tap “Open”, then “Save” — his details are already filled in."
-          : "Open the downloaded file to add his details to your contacts.",
+          : "Contact file downloaded — open it to add him to your contacts.",
     );
     setTimeout(() => setHint(""), 7000);
     pending.current = true;
-    // iOS shows the contact as a sheet over the page (no visibility change).
-    setTimeout(offer, 2500);
+    setTimeout(offer, 2500); // iOS shows the contact as a sheet over the page
   };
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const t = document.createElement("textarea");
+      t.value = url;
+      document.body.appendChild(t);
+      t.select();
+      document.execCommand("copy");
+      t.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const nativeShare = () => navigator.share({ title: ownerFullName, text: shareText, url }).catch(() => {});
+
+  const writeNfc = async () => {
+    try {
+      setNfc("writing");
+      // @ts-expect-error Web NFC (Android Chrome) is not in the TS DOM lib
+      await new window.NDEFReader().write({ records: [{ recordType: "url", data: url }] });
+      setNfc("done");
+    } catch {
+      setNfc("error");
+    }
+    setTimeout(() => setNfc("ready"), 3000);
+  };
+
+  const tile = `flex flex-col items-center justify-center gap-2 rounded-2xl border border-forest/12 bg-white/60 px-2 py-4 text-[13px] font-semibold text-forest-deep transition hover:border-forest/30 hover:bg-white active:scale-[.97] ${ring}`;
 
   return (
     <>
-      {/* Fixed bottom bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      {/* Sticky action bar */}
+      <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-6 [background:linear-gradient(to_top,var(--color-ivory)_55%,transparent)]">
         <div className="mx-auto max-w-md">
           <AnimatePresence>
             {hint && (
               <motion.p
+                role="status"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 8 }}
-                className="mb-2 rounded-xl bg-[oklch(0.2_0.04_158/0.85)] px-3 py-2 text-center text-[13px] text-paper/90 backdrop-blur"
+                className="mb-2 rounded-xl bg-forest-deep px-3.5 py-2.5 text-center text-[13px] text-ivory"
               >
                 {hint}
               </motion.p>
             )}
           </AnimatePresence>
-          <div className="flex gap-2 rounded-full border border-white/10 bg-[oklch(0.2_0.04_158/0.75)] p-1.5 shadow-2xl backdrop-blur-xl">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShareOpen(true)}
+              aria-label="Share Digital ID"
+              className={`grid size-[52px] shrink-0 place-items-center rounded-full border border-forest/15 bg-ivory text-forest-deep transition hover:border-forest/35 active:scale-95 ${ring}`}
+            >
+              <Share2 className="size-5" />
+            </button>
             <button
               onClick={() => {
                 offered.current = true;
-                setOpen(true);
+                setExchangeOpen(true);
               }}
-              className="flex flex-1 items-center justify-center gap-2 rounded-full py-3 text-[15px] font-semibold text-paper transition hover:bg-white/10 active:scale-95"
+              className={`flex h-[52px] flex-1 items-center justify-center gap-2 rounded-full border border-forest/15 bg-ivory text-[15px] font-semibold text-forest-deep transition hover:border-forest/35 active:scale-[.97] ${ring}`}
             >
-              <ArrowLeftRight className="size-[18px]" /> Exchange
+              <MessageCircle className="size-[18px]" /> Exchange
             </button>
             <button
-              onClick={save}
-              className="flex flex-[1.25] items-center justify-center gap-2 rounded-full bg-paper py-3 text-[15px] font-semibold text-ink transition active:scale-95"
+              onClick={saveContact}
+              className={`flex h-[52px] flex-[1.4] items-center justify-center gap-2 rounded-full bg-forest text-[15px] font-semibold text-ivory shadow-[0_10px_24px_-10px_oklch(0.21_0.045_160/0.8)] transition hover:bg-forest-deep active:scale-[.97] ${ring}`}
             >
-              {saved ? <Check className="size-[18px] text-accent-deep" /> : <UserPlus className="size-[18px] text-accent-deep" />}
-              {saved ? "Save again" : "Save contact"}
+              {saved ? <Check className="size-[18px]" /> : <UserPlus className="size-[18px]" />}
+              {saved ? "Saved — again?" : "Save to Contacts"}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Exchange sheet */}
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            className="fixed inset-0 z-50 flex items-end justify-center bg-[oklch(0.12_0.03_160/0.6)] backdrop-blur-sm sm:items-center"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setOpen(false)}
+      {/* Exchange */}
+      <Sheet open={exchangeOpen} onClose={() => setExchangeOpen(false)} labelId="xchg-title">
+        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald">Exchange</p>
+        <h2 id="xchg-title" className="mt-1 pr-10 font-[family-name:var(--font-serif)] text-[26px] font-medium leading-tight text-forest-deep">
+          Send {ownerFirstName} your contact
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-soft">
+          {saved ? `${ownerFirstName} is in your contacts. ` : ""}Your number arrives with the WhatsApp message — just add your name.
+        </p>
+        <div className="mt-5 rounded-2xl rounded-bl-md bg-[oklch(0.93_0.045_150)] px-4 py-3 text-[15px] text-ink">
+          {message}
+          <span className="text-soft">…</span>
+        </div>
+        <a
+          href={waExchange}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`mt-5 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-forest text-base font-semibold text-ivory transition hover:bg-forest-deep active:scale-[.98] ${ring}`}
+        >
+          <MessageCircle className="size-5" /> Send on WhatsApp
+        </a>
+        <button onClick={() => setExchangeOpen(false)} className={`mt-2 w-full rounded-full py-3 text-sm font-medium text-soft hover:text-ink ${ring}`}>
+          Not now
+        </button>
+      </Sheet>
+
+      {/* Share Digital ID */}
+      <Sheet open={shareOpen} onClose={() => setShareOpen(false)} labelId="share-title">
+        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald">Share</p>
+        <h2 id="share-title" className="mt-1 pr-10 font-[family-name:var(--font-serif)] text-[26px] font-medium leading-tight text-forest-deep">
+          {ownerFirstName}&rsquo;s Digital ID
+        </h2>
+        <p className="mt-1.5 text-sm text-soft">Scan to open the profile — no app needed.</p>
+
+        <div className="mx-auto mt-5 w-fit rounded-3xl border border-forest/10 bg-white p-5 shadow-[0_18px_40px_-24px_oklch(0.21_0.045_160/0.6)]">
+          <QRCodeSVG value={url} size={208} level="M" marginSize={0} fgColor="#123d29" title={`QR code linking to ${url}`} />
+        </div>
+
+        <div className="mt-5 flex items-center gap-2 rounded-full border border-forest/12 bg-white/70 py-1.5 pl-4 pr-1.5">
+          <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink/80">{url.replace(/^https?:\/\//, "")}</span>
+          <button
+            onClick={copy}
+            className={`flex shrink-0 items-center gap-1.5 rounded-full bg-forest px-3.5 py-2 text-[13px] font-semibold text-ivory transition hover:bg-forest-deep active:scale-95 ${ring}`}
+            aria-live="polite"
           >
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="xchg-title"
-              className="w-full max-w-md rounded-t-3xl bg-paper p-5 text-ink pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl"
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", stiffness: 320, damping: 32 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-ink/15 sm:hidden" />
-              <div className="mb-4 flex items-start justify-between gap-3">
-                <div>
-                  <h2 id="xchg-title" className="font-[family-name:var(--font-display)] text-xl font-extrabold">
-                    Exchange contact
-                  </h2>
-                  <p className="mt-1 text-sm text-soft">
-                    {saved ? `${ownerFirstName}'s contact is on your phone. ` : ""}Send him yours on WhatsApp — your number comes with the message.
-                  </p>
-                </div>
-                <button onClick={() => setOpen(false)} aria-label="Close" className="rounded-full p-2 hover:bg-ink/5">
-                  <X className="size-5" />
-                </button>
-              </div>
+            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+            {copied ? "Copied" : "Copy link"}
+          </button>
+        </div>
 
-              <div className="rounded-2xl rounded-bl-md bg-[oklch(0.93_0.05_150)] px-4 py-3 text-[15px] text-ink">
-                {message}
-                <span className="text-soft">…</span>
-              </div>
+        <div className={`mt-3 grid gap-2 ${canShare ? "grid-cols-3" : "grid-cols-2"}`}>
+          {canShare && (
+            <button onClick={nativeShare} className={tile}>
+              <Share2 className="size-5 text-emerald" /> Share via…
+            </button>
+          )}
+          <a href={waShare} target="_blank" rel="noopener noreferrer" className={tile}>
+            <MessageCircle className="size-5 text-emerald" /> WhatsApp
+          </a>
+          <SaveCardButton fileName={fileName} label="Card image" className={`${tile} [&>svg]:text-emerald`} />
+        </div>
 
-              <a
-                href={waHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[oklch(0.62_0.17_150)] py-3.5 text-base font-semibold text-paper shadow-lg transition active:scale-[.98]"
+        <div className="mt-4 flex items-start gap-3 rounded-2xl bg-forest/[0.06] p-4">
+          <Radio className="mt-0.5 size-5 shrink-0 text-emerald" aria-hidden />
+          <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-ink/75">
+            <p className="font-semibold text-forest-deep">Tap to share with NFC</p>
+            Write this link to an NFC card or sticker and a tap with any modern phone opens the profile.
+            {nfc !== "none" && (
+              <button
+                onClick={writeNfc}
+                disabled={nfc === "writing"}
+                className={`mt-2.5 flex items-center gap-1.5 rounded-full border border-forest/20 px-3 py-1.5 text-[13px] font-semibold text-forest-deep ${ring}`}
               >
-                <MessageCircle className="size-5" /> Send on WhatsApp
-              </a>
-              <SaveCardButton
-                fileName={fileName}
-                className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-2xl border border-ink/15 py-3.5 text-[15px] font-semibold text-ink transition active:scale-[.98] disabled:opacity-70"
-              />
-              <button onClick={() => setOpen(false)} className="mt-1 w-full py-2.5 text-sm font-medium text-soft">
-                Not now
+                {nfc === "writing" ? "Hold a tag to your phone…" : nfc === "done" ? "Written ✓" : nfc === "error" ? "Couldn’t write — try again" : "Write to NFC tag"}
               </button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            )}
+          </div>
+        </div>
+      </Sheet>
     </>
   );
 }
